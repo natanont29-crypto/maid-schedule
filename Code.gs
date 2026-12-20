@@ -7,6 +7,8 @@ const LOC = { home: 'บ้าน', town: 'ทาวน์เฮ้าส์', o
 
 function safe_(x) { return /^[=+\-@]/.test(x) ? "'" + x : x; }
 
+function fmt_(ms) { return Utilities.formatDate(new Date(ms), 'Asia/Bangkok', 'dd/MM/yyyy HH:mm'); }
+
 function ss_() { return SpreadsheetApp.openById(SHEET_ID); }
 
 function weeks_() {
@@ -27,9 +29,9 @@ function log_() {
   let s = ss.getSheetByName('log');
   if (!s) {
     s = ss.insertSheet('log');
-    s.appendRow(['เวลา', 'ผู้แก้ไข', 'สัปดาห์', 'การเปลี่ยนแปลง', 'changes_json']);
+    s.appendRow(['เวลา', 'ผู้แก้ไข', 'สัปดาห์', 'การเปลี่ยนแปลง', 'changes_json', 'time_ms']);
     s.setFrozenRows(1);
-    s.getRange(1, 1, 1, 5).setFontWeight('bold');
+    s.getRange(1, 1, 1, 6).setFontWeight('bold');
     s.setColumnWidth(4, 520);
   }
   return s;
@@ -55,12 +57,12 @@ function read_(s, r) {
 function history_(wk, max) {
   const s = log_(), n = s.getLastRow(), res = [];
   if (n < 2) return res;
-  const v = s.getRange(2, 1, n - 1, 5).getValues();
+  const v = s.getRange(2, 1, n - 1, 6).getValues();
   for (let i = v.length - 1; i >= 0 && res.length < max; i--) {
     if (String(v[i][2]).replace(/^'/, '') !== wk) continue;
     let ch = [];
     try { ch = JSON.parse(v[i][4] || '[]'); } catch (err) {}
-    res.push({ t: new Date(v[i][0]).getTime(), by: String(v[i][1]), ch: ch });
+    res.push({ t: Number(v[i][5]) || 0, by: String(v[i][1]), ch: ch });
   }
   return res;
 }
@@ -114,13 +116,13 @@ function doPost(e) {
       return dn + ':' + [0, 1, 2].map(function (j) { return LOC[c.slots[i + '-' + j]] || '-'; }).join('/');
     }).join('  ');
     s.getRange(r || s.getLastRow() + 1, 1, 1, 6)
-      .setValues([["'" + wk, leave, new Date(c.updated), sum, JSON.stringify(c), safe_(by)]]);
+      .setValues([["'" + wk, leave, "'" + fmt_(c.updated), sum, JSON.stringify(c), safe_(by)]]);
 
     const txt = ch.map(function (x) {
       if (x[1] === 'n') return DAYS[x[0]] + ' หมายเหตุ: "' + x[2] + '" → "' + x[3] + '"';
       return DAYS[x[0]] + ' ' + SLOTS[x[1]] + ': ' + (LOC[x[2]] || '–') + ' → ' + (LOC[x[3]] || '–');
     }).join(', ');
-    log_().appendRow([new Date(c.updated), safe_(by), "'" + wk, txt, JSON.stringify(ch)]);
+    log_().appendRow(["'" + fmt_(c.updated), safe_(by), "'" + wk, txt, JSON.stringify(ch), c.updated]);
     return out_({ ok: true, data: c, log: history_(wk, 20) });
   } finally {
     lock.releaseLock();
