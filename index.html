@@ -107,8 +107,6 @@ body.my .row.head{font-size:12px;line-height:1.4}
 .save{background:var(--town);color:#fff}
 .save.dirty{box-shadow:0 0 0 3px light-dark(#ffd7b0,#5a3410)}
 .save:disabled{opacity:.6}
-#who{border:1.5px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px;font-size:16px;background:var(--card);flex:1 1 140px;max-width:220px}
-#who.need{border-color:var(--off)}
 .last{font-size:13px;color:var(--mute);padding:2px 0 8px}
 .hist{margin:12px 0 4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
 .hist summary{cursor:pointer;font-weight:600;min-height:28px}
@@ -140,7 +138,6 @@ body.my .row.head{font-size:12px;line-height:1.4}
 </div>
 <div class="act">
   <div class="wrap arow">
-    <input id="who" autocomplete="name" maxlength="40">
     <button class="btn save" id="saveBtn">Save</button>
     <button class="btn imgb" id="imgBtn">Image</button>
     <button class="btn copy" id="copyBtn">Copy</button>
@@ -255,17 +252,17 @@ const S=()=>SV[lang];
 const API="https://script.google.com/macros/s/AKfycbx2G_B8aUnqdNLEwcmbneSXs0kq1ArxHZJwpXaFOkk4oykKNJ3TIST8sk8iLaQBXxK2/exec";
 let st="loading",conflict=false,lastLog=[],pollT=null,saving=false;
 function saveLocal(){store[wk]=cur;try{localStorage.setItem("ms_weeks",JSON.stringify(store))}catch(e){}}
-function applySV(){const V=S();$("saveBtn").textContent=saving?V.saving:V.save;$("who").placeholder=V.name;$("who").setAttribute("aria-label",V.name);$("t-hist").textContent=V.hist;renderLast();renderLog();setStatus()}
+function applySV(){const V=S();$("saveBtn").textContent=saving?V.saving:V.save;$("t-hist").textContent=V.hist;renderLast();renderLog();setStatus()}
 function setStatus(){const V=S();let k=st;
   if(!saving&&cur.dirty&&!["fail","needName"].includes(st))k=conflict?"conflict":"dirty";
   $("status").textContent=V[k]||"";$("status").className=["dirty","fail","conflict","needName","offline"].includes(k)?"warn":"";
   $("saveBtn").classList.toggle("dirty",!!cur.dirty)}
-function renderLast(){const V=S();$("last").textContent=cur.updated?V.last+" "+(cur.by||"–")+" · "+stamp(cur.updated):""}
+function renderLast(){$("last").textContent=cur.updated?UPD[lang]+" "+stamp(cur.updated):""}
 function chText(c){const L=t(),V=S(),dn=L.days[c[0]]||"?";
   if(c[1]==="n")return dn+" "+V.note+": “"+c[2]+"” → “"+c[3]+"”";
   return dn+" "+(L.slots[c[1]]||"")+": "+(L.loc[c[2]]||"–")+" → "+(L.loc[c[3]]||"–")}
 function renderLog(){const V=S();
-  $("histList").innerHTML=lastLog.length?lastLog.map(e=>`<li><b>${esc(e.by)}</b> <span>${esc(stamp(e.t))}</span><br>${esc((e.ch||[]).map(chText).join(", "))}</li>`).join(""):`<li>${esc(V.none)}</li>`}
+  $("histList").innerHTML=lastLog.length?lastLog.map(e=>`<li><b>${esc(stamp(e.t))}</b><br>${esc((e.ch||[]).map(chText).join(", "))}</li>`).join(""):`<li>${esc(V.none)}</li>`}
 function persist(){cur.dirty=true;saveLocal();renderSum();if(st!=="needName")st="dirty";setStatus()}
 async function poll(){const w=wk;clearTimeout(pollT);
   try{const j=await fetch(API+"?wk="+w+"&t="+Date.now()).then(r=>r.json());if(w!==wk)return;
@@ -276,11 +273,9 @@ async function poll(){const w=wk;clearTimeout(pollT);
   catch(e){if(w===wk&&!cur.dirty)st="offline"}
   if(w===wk){setStatus();pollT=setTimeout(poll,document.hidden?60000:15000)}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll()});
-async function save(){const V=S(),name=$("who").value.trim();
-  if(!name){st="needName";$("who").classList.add("need");$("who").focus();setStatus();return}
-  $("who").classList.remove("need");try{localStorage.setItem("ms_name",name)}catch(e){}
+async function save(){
   if(saving)return;saving=true;$("saveBtn").disabled=true;applySV();
-  const w=wk,body={wk:w,by:name,data:{v:2,slots:{...cur.slots},notes:{...cur.notes}}};
+  const w=wk,body={wk:w,data:{v:2,slots:{...cur.slots},notes:{...cur.notes}}};
   try{const j=await fetch(API,{method:"POST",body:JSON.stringify(body)}).then(r=>r.json());if(!j.ok)throw new Error(j.error||"save");
     const n=norm(j.data);n.base=n.updated;
     if(w===wk){cur=n;lastLog=j.log||lastLog;saveLocal();fill();conflict=false;st="saved"}else{store[w]=n;try{localStorage.setItem("ms_weeks",JSON.stringify(store))}catch(e){}}}
@@ -307,8 +302,7 @@ $("next").onclick=()=>{wk=key(addDays(parse(wk),7));loadWeek()};
 $("thisWk").onclick=()=>{wk=key(monday(new Date()));loadWeek()};
 document.querySelectorAll(".lang button").forEach(b=>b.onclick=()=>{lang=b.dataset.l;try{localStorage.setItem("ms_lang",lang)}catch(e){}renderStatic();renderGrid();setStatus()});
 $("copyBtn").onclick=async()=>{try{await navigator.clipboard.writeText(summaryText());$("copyBtn").textContent=t().copied;setTimeout(()=>$("copyBtn").textContent=t().copy,1800)}catch(e){}};
-try{$("who").value=localStorage.getItem("ms_name")||""}catch(e){}
-$("who").addEventListener("input",()=>{$("who").classList.remove("need");if(st==="needName"){st=cur.dirty?"dirty":"saved";setStatus()}});
+try{localStorage.removeItem("ms_name")}catch(e){}
 $("saveBtn").onclick=save;
 addEventListener("beforeunload",e=>{if(cur.dirty){e.preventDefault();e.returnValue=S().leave}});
 let armed=null;
@@ -339,7 +333,7 @@ async function makeImage(){
   c.fillStyle="#fff";c.textBaseline="middle";c.textAlign="left";
   fit(c,L.title,W-2*P,46,700,fam);c.fillText(L.title,P,46);
   c.font=`500 28px ${fam}`;c.globalAlpha=.85;c.fillText(L.week+" "+weekLabel(),P,94);
-  if(cur.updated){const u=UPD[lang]+" "+stamp(cur.updated)+(cur.by?" · "+cur.by:"");fit(c,u,W-2*P,22,400,fam);c.fillText(u,P,130)}
+  if(cur.updated){const u=UPD[lang]+" "+stamp(cur.updated);fit(c,u,W-2*P,22,400,fam);c.fillText(u,P,130)}
   c.globalAlpha=1;
   let y=150+20;
   c.fillStyle="#5d6675";c.textAlign="center";

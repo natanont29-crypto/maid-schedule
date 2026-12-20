@@ -81,8 +81,7 @@ function doPost(e) {
     const b = JSON.parse(e.postData.contents || '{}');
     const wk = String(b.wk || '');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(wk)) return out_({ error: 'bad week' });
-    const by = String(b.by || '').trim().slice(0, 40);
-    if (!by) return out_({ error: 'name required' });
+    const by = String(b.by || '').trim().slice(0, 40); // optional
     const d = b.data || {};
     const c = { v: 2, slots: {}, notes: {}, updated: Date.now(), by: by };
     Object.keys(d.slots || {}).forEach(function (k) {
