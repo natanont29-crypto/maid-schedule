@@ -89,7 +89,9 @@ body.my .row.head{font-size:12px;line-height:1.4}
 </style>
 <main class="wrap">
   <div class="top2"><div class="sum" id="sum" aria-live="polite"></div><span class="hint" id="t-hint"></span></div>
+  <div class="last" id="last"></div>
   <div class="grid" id="grid"></div>
+  <details class="hist" id="hist"><summary id="t-hist"></summary><ul id="histList"></ul></details>
 </main>
 
 <style>
@@ -101,6 +103,19 @@ body.my .row.head{font-size:12px;line-height:1.4}
 .clr{background:none;border:1.5px solid var(--line);color:var(--mute);font-weight:500}
 .clr.armed{border-color:var(--off);color:var(--off)}
 #status{font-size:12px;color:var(--mute);flex:1 1 180px}
+#status.warn{color:var(--off);font-weight:600}
+.save{background:var(--town);color:#fff}
+.save.dirty{box-shadow:0 0 0 3px light-dark(#ffd7b0,#5a3410)}
+.save:disabled{opacity:.6}
+#who{border:1.5px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px;font-size:16px;background:var(--card);flex:1 1 140px;max-width:220px}
+#who.need{border-color:var(--off)}
+.last{font-size:13px;color:var(--mute);padding:2px 0 8px}
+.hist{margin:12px 0 4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.hist summary{cursor:pointer;font-weight:600;min-height:28px}
+.hist ul{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.hist li{font-size:13.5px;line-height:1.5;border-top:1px solid var(--line);padding-top:8px}
+.hist li b{font-weight:600}
+.hist li span{color:var(--mute)}
 .imgb{background:#06c755;color:#fff}
 .lineb{background:none;border:1.5px solid #06c755;color:#06a347}
 #modal{position:fixed;inset:0;background:rgba(10,14,22,.72);display:none;align-items:center;justify-content:center;padding:14px;z-index:9}
@@ -125,6 +140,8 @@ body.my .row.head{font-size:12px;line-height:1.4}
 </div>
 <div class="act">
   <div class="wrap arow">
+    <input id="who" autocomplete="name" maxlength="40">
+    <button class="btn save" id="saveBtn">Save</button>
     <button class="btn imgb" id="imgBtn">Image</button>
     <button class="btn copy" id="copyBtn">Copy</button>
     <button class="btn clr" id="clrBtn">Clear</button>
@@ -169,7 +186,7 @@ const SL=[0,1,2];
 // v2: 3 slots (morning, afternoon, night). Older data had 4 (morning, late morning, afternoon, night).
 const norm=d=>{if(!d)return blank();const o=d.slots||{},sl={};
   if(d.v===2)Object.assign(sl,o);else for(let di=0;di<7;di++){const m=o[di+"-0"]||o[di+"-1"],a=o[di+"-2"],n=o[di+"-3"];if(m)sl[di+"-0"]=m;if(a)sl[di+"-1"]=a;if(n)sl[di+"-2"]=n}
-  return{v:2,slots:sl,notes:{...(d.notes||{})},updated:d.updated||0}};
+  return{v:2,slots:sl,notes:{...(d.notes||{})},updated:d.updated||0,by:d.by||""}};
 const stamp=ms=>{if(!ms)return"";const d=new Date(ms);return dmy(d)+" "+pad(d.getHours())+":"+pad(d.getMinutes())};
 const UPD={th:"อัปเดตล่าสุด",en:"Last updated",my:"နောက်ဆုံးပြင်ဆင်ချိန်"};
 const next=v=>CYC[(CYC.indexOf(v||"")+1)%CYC.length];
@@ -187,6 +204,7 @@ function renderStatic(){
   $("thisWk").textContent=L.thisWk;$("copyBtn").textContent=L.copy;$("clrBtn").textContent=L.clear;$("imgBtn").textContent=IM[lang].img;
   document.querySelectorAll(".lang button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===lang));
   $("wkLabel").textContent=weekLabel();
+  applySV();
 }
 
 function renderGrid(){
@@ -228,31 +246,51 @@ function summaryText(){const L=t(),a=parse(wk),c=counts();
   return lines.join("\n");
 }
 
-function setStatus(){$("status").textContent=(online?t().cloud:t().local)+(cur.updated?" · "+UPD[lang]+" "+stamp(cur.updated):"")}
-
-function persist(){
-  cur.updated=Date.now();setStatus();
-  store[wk]=cur;try{localStorage.setItem("ms_weeks",JSON.stringify(store))}catch(e){}
-  renderSum();
-  if(!db)return;
-  const w=wk,body={v:2,slots:{...cur.slots},notes:{...cur.notes},updated:cur.updated};
-  clearTimeout(saveT);saveT=setTimeout(async()=>{
-    try{await db.doc("weeks/"+w).set(body);online=true}catch(e){online=false}
-    saveT=null;setStatus()},600);
-}
-
+const SV={
+ th:{save:"💾 บันทึก",saving:"กำลังบันทึก…",name:"ชื่อผู้แก้ไข",needName:"ใส่ชื่อก่อนกดบันทึก",saved:"บันทึกแล้ว — ทุกคนเห็นตรงกัน",dirty:"ยังไม่ได้บันทึก — กด 💾 บันทึก เพื่อส่งให้ทุกคน",fail:"บันทึกไม่สำเร็จ — ลองกดบันทึกอีกครั้ง",conflict:"มีคนอื่นบันทึกฉบับใหม่ระหว่างนี้ — ถ้ากดบันทึกจะทับของเขา",loading:"กำลังโหลด…",offline:"เชื่อมต่อไม่ได้ — ข้อมูลอาจไม่ใช่ล่าสุด",last:"แก้ไขล่าสุดโดย",hist:"ประวัติการแก้ไข",none:"ยังไม่มีประวัติ",note:"หมายเหตุ",leave:"ยังไม่ได้บันทึก ออกจากหน้านี้ไหม?"},
+ en:{save:"💾 Save",saving:"Saving…",name:"Your name",needName:"Enter your name before saving",saved:"Saved — everyone sees the same",dirty:"Not saved yet — tap 💾 Save to share",fail:"Couldn't save — try again",conflict:"Someone saved a newer version meanwhile — saving will overwrite it",loading:"Loading…",offline:"Offline — this may not be the latest",last:"Last edited by",hist:"Edit history",none:"No history yet",note:"note",leave:"Not saved. Leave this page?"},
+ my:{save:"💾 သိမ်းမည်",saving:"သိမ်းနေသည်…",name:"သင့်အမည်",needName:"မသိမ်းမီ အမည်ထည့်ပါ",saved:"သိမ်းပြီး — အားလုံး တူညီစွာ မြင်ရသည်",dirty:"မသိမ်းရသေးပါ — မျှဝေရန် 💾 သိမ်းမည် ကိုနှိပ်ပါ",fail:"မသိမ်းနိုင်ပါ — ထပ်ကြိုးစားပါ",conflict:"အခြားသူက ဗားရှင်းအသစ် သိမ်းထားသည် — သိမ်းလျှင် ၎င်းကို အစားထိုးမည်",loading:"ဖွင့်နေသည်…",offline:"ချိတ်ဆက်မရပါ — နောက်ဆုံးအချက်အလက် မဟုတ်နိုင်ပါ",last:"နောက်ဆုံးပြင်ဆင်သူ",hist:"ပြင်ဆင်မှု မှတ်တမ်း",none:"မှတ်တမ်း မရှိသေးပါ",note:"မှတ်ချက်",leave:"မသိမ်းရသေးပါ။ ထွက်မလား?"}};
+const S=()=>SV[lang];
+// Shared storage: Google Apps Script web app writing to the owner's Google Sheet. Changes go up only when Save is pressed.
+const API="https://script.google.com/macros/s/AKfycbx2G_B8aUnqdNLEwcmbneSXs0kq1ArxHZJwpXaFOkk4oykKNJ3TIST8sk8iLaQBXxK2/exec";
+let st="loading",conflict=false,lastLog=[],pollT=null,saving=false;
+function saveLocal(){store[wk]=cur;try{localStorage.setItem("ms_weeks",JSON.stringify(store))}catch(e){}}
+function applySV(){const V=S();$("saveBtn").textContent=saving?V.saving:V.save;$("who").placeholder=V.name;$("who").setAttribute("aria-label",V.name);$("t-hist").textContent=V.hist;renderLast();renderLog();setStatus()}
+function setStatus(){const V=S();let k=st;
+  if(!saving&&cur.dirty&&!["fail","needName"].includes(st))k=conflict?"conflict":"dirty";
+  $("status").textContent=V[k]||"";$("status").className=["dirty","fail","conflict","needName","offline"].includes(k)?"warn":"";
+  $("saveBtn").classList.toggle("dirty",!!cur.dirty)}
+function renderLast(){const V=S();$("last").textContent=cur.updated?V.last+" "+(cur.by||"–")+" · "+stamp(cur.updated):""}
+function chText(c){const L=t(),V=S(),dn=L.days[c[0]]||"?";
+  if(c[1]==="n")return dn+" "+V.note+": “"+c[2]+"” → “"+c[3]+"”";
+  return dn+" "+(L.slots[c[1]]||"")+": "+(L.loc[c[2]]||"–")+" → "+(L.loc[c[3]]||"–")}
+function renderLog(){const V=S();
+  $("histList").innerHTML=lastLog.length?lastLog.map(e=>`<li><b>${esc(e.by)}</b> <span>${esc(stamp(e.t))}</span><br>${esc((e.ch||[]).map(chText).join(", "))}</li>`).join(""):`<li>${esc(V.none)}</li>`}
+function persist(){cur.dirty=true;saveLocal();renderSum();if(st!=="needName")st="dirty";setStatus()}
+async function poll(){const w=wk;clearTimeout(pollT);
+  try{const j=await fetch(API+"?wk="+w+"&t="+Date.now()).then(r=>r.json());if(w!==wk)return;
+    lastLog=j.log||[];renderLog();const n=j.data?norm(j.data):null;
+    if(!cur.dirty){if(n&&n.updated!==cur.updated){cur=n;cur.base=n.updated;saveLocal();fill()}else if(!n&&Object.keys(cur.slots).length){cur.dirty=true;saveLocal()}conflict=false;if(!cur.dirty)st="saved"}
+    else conflict=!!(n&&n.updated>(cur.base||0));
+    renderLast()}
+  catch(e){if(w===wk&&!cur.dirty)st="offline"}
+  if(w===wk){setStatus();pollT=setTimeout(poll,document.hidden?60000:15000)}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll()});
+async function save(){const V=S(),name=$("who").value.trim();
+  if(!name){st="needName";$("who").classList.add("need");$("who").focus();setStatus();return}
+  $("who").classList.remove("need");try{localStorage.setItem("ms_name",name)}catch(e){}
+  if(saving)return;saving=true;$("saveBtn").disabled=true;applySV();
+  const w=wk,body={wk:w,by:name,data:{v:2,slots:{...cur.slots},notes:{...cur.notes}}};
+  try{const j=await fetch(API,{method:"POST",body:JSON.stringify(body)}).then(r=>r.json());if(!j.ok)throw new Error(j.error||"save");
+    const n=norm(j.data);n.base=n.updated;
+    if(w===wk){cur=n;lastLog=j.log||lastLog;saveLocal();fill();conflict=false;st="saved"}else{store[w]=n;try{localStorage.setItem("ms_weeks",JSON.stringify(store))}catch(e){}}}
+  catch(e){st="fail"}
+  saving=false;$("saveBtn").disabled=false;applySV()}
 function loadWeek(){
-  cur=norm(store[wk]);openRows=new Set();
-  renderStatic();renderGrid();
-  if(unsub){try{unsub()}catch(e){}unsub=null}
-  if(db){const w=wk;
-    try{unsub=db.doc("weeks/"+w).onSnapshot(sn=>{
-      if(w!==wk)return;online=true;
-      if(sn.exists){const n=norm(sn.data());if(n.updated>=cur.updated){cur=n;store[wk]=cur;try{localStorage.setItem("ms_weeks",JSON.stringify(store))}catch(e){}fill()}else if(!saveT)persist()}else if(cur.updated&&Object.keys(cur.slots).length)persist()
-      setStatus()},()=>{online=false;setStatus()})}catch(e){online=false}}
-  setStatus();
+  const s0=store[wk];cur=norm(s0);cur.dirty=!!s0?.dirty;cur.base=s0?.base??cur.updated;openRows=new Set();
+  st=cur.dirty?"dirty":"loading";conflict=false;lastLog=[];
+  renderStatic();renderGrid();poll();
 }
-
 $("grid").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;const row=b.closest(".row"),di=row.dataset.d;
   if(b.classList.contains("c")){const k=di+"-"+b.dataset.s,v=next(cur.slots[k]);if(v)cur.slots[k]=v;else delete cur.slots[k]}
@@ -269,6 +307,10 @@ $("next").onclick=()=>{wk=key(addDays(parse(wk),7));loadWeek()};
 $("thisWk").onclick=()=>{wk=key(monday(new Date()));loadWeek()};
 document.querySelectorAll(".lang button").forEach(b=>b.onclick=()=>{lang=b.dataset.l;try{localStorage.setItem("ms_lang",lang)}catch(e){}renderStatic();renderGrid();setStatus()});
 $("copyBtn").onclick=async()=>{try{await navigator.clipboard.writeText(summaryText());$("copyBtn").textContent=t().copied;setTimeout(()=>$("copyBtn").textContent=t().copy,1800)}catch(e){}};
+try{$("who").value=localStorage.getItem("ms_name")||""}catch(e){}
+$("who").addEventListener("input",()=>{$("who").classList.remove("need");if(st==="needName"){st=cur.dirty?"dirty":"saved";setStatus()}});
+$("saveBtn").onclick=save;
+addEventListener("beforeunload",e=>{if(cur.dirty){e.preventDefault();e.returnValue=S().leave}});
 let armed=null;
 $("clrBtn").onclick=()=>{const b=$("clrBtn");
   if(!armed){b.classList.add("armed");b.textContent=t().arm;armed=setTimeout(()=>{armed=null;b.classList.remove("armed");b.textContent=t().clear},3000);return}
@@ -297,7 +339,7 @@ async function makeImage(){
   c.fillStyle="#fff";c.textBaseline="middle";c.textAlign="left";
   fit(c,L.title,W-2*P,46,700,fam);c.fillText(L.title,P,46);
   c.font=`500 28px ${fam}`;c.globalAlpha=.85;c.fillText(L.week+" "+weekLabel(),P,94);
-  if(cur.updated){const u=UPD[lang]+" "+stamp(cur.updated);fit(c,u,W-2*P,22,400,fam);c.fillText(u,P,130)}
+  if(cur.updated){const u=UPD[lang]+" "+stamp(cur.updated)+(cur.by?" · "+cur.by:"");fit(c,u,W-2*P,22,400,fam);c.fillText(u,P,130)}
   c.globalAlpha=1;
   let y=150+20;
   c.fillStyle="#5d6675";c.textAlign="center";
@@ -338,18 +380,7 @@ h?.snapshot(()=>({wk,cur,lang}));
 const start=d=>{if(d&&d.wk){wk=d.wk;lang=T[d.lang]?d.lang:lang;store[wk]=d.cur}loadWeek()};
 h?.ready?h.ready(start):start(h?.data);
 
-// Shared storage: Google Apps Script web app writing to the owner's Google Sheet.
-const API="https://script.google.com/macros/s/AKfycbx2G_B8aUnqdNLEwcmbneSXs0kq1ArxHZJwpXaFOkk4oykKNJ3TIST8sk8iLaQBXxK2/exec";
-const remote={doc(p){const w=p.split("/")[1];return{
-  async set(d){const j=await fetch(API,{method:"POST",body:JSON.stringify({wk:w,data:d})}).then(r=>r.json());if(!j.ok)throw new Error("save")},
-  onSnapshot(cb,err){let stop=false,t=null;
-    const tick=async()=>{if(stop)return;
-      try{const j=await fetch(API+"?wk="+w+"&t="+Date.now()).then(r=>r.json());if(!stop)cb({exists:!!j.data,data:()=>j.data})}catch(e){if(!stop)err&&err(e)}
-      if(!stop)t=setTimeout(tick,document.hidden?60000:15000)};
-    tick();
-    const vis=()=>{if(!document.hidden&&!stop){clearTimeout(t);tick()}};document.addEventListener("visibilitychange",vis);
-    return()=>{stop=true;clearTimeout(t);document.removeEventListener("visibilitychange",vis)}}}}};
-db=remote;loadWeek();
+
 }
 </script>
 </body>
