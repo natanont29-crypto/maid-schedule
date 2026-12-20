@@ -201,16 +201,18 @@ function fill(){const L=t();
   renderSum();
 }
 
+const LV={th:["วันลา","วัน"],en:["Leave","day(s)"],my:["ခွင့်","ရက်"]};
+function leave(){let n=0;for(let di=0;di<7;di++){const g=si=>cur.slots[di+"-"+si]==="off";if(g(0)||g(1))n+=.5;if(g(2))n+=.5}return n}
 function counts(){const c={home:0,town:0,off:0};for(const v of Object.values(cur.slots))if(c[v]!==undefined)c[v]++;return c}
 function renderSum(){const L=t(),c=counts();
-  $("sum").innerHTML=LOCS.map(v=>`<span class="pill ${v}"><b>${c[v]}</b>${L.loc[v]}</span>`).join("");
+  $("sum").innerHTML=`<span class="pill off"><b>${leave()}</b>${LV[lang][0]} (${LV[lang][1]})</span>`;
 }
 
 function summaryText(){const L=t(),a=parse(wk),c=counts();
   const lines=[L.title+" · "+L.week+" "+weekLabel(),"("+L.slots.join(" / ")+")"];
   L.days.forEach((dn,di)=>{
     lines.push(dn+" "+dm(addDays(a,di))+": "+[0,1,2,3].map(si=>L.loc[cur.slots[di+"-"+si]]||"–").join(" / ")+(cur.notes[di]?"  ✎ "+cur.notes[di]:""))});
-  lines.push(L.sum+": "+LOCS.map(v=>L.loc[v]+" "+c[v]).join(" · ")+" "+L.unit);
+  lines.push(LV[lang][0]+": "+leave()+" "+LV[lang][1]);
   return lines.join("\n");
 }
 
@@ -299,7 +301,7 @@ async function makeImage(){
     if(cur.notes[di]){c.textAlign="left";c.fillStyle="#5d6675";fit(c,"✎ "+cur.notes[di],W-2*P-dayW,22,400,fam);c.fillText("✎ "+cur.notes[di],P+dayW+24,y+rowH+12)}
     y+=rows[di]});
   y+=30;let x=P;
-  LOCS.forEach(v=>{const s=c0[v]+" "+L.loc[v];c.font=`700 26px ${fam}`;const w=c.measureText(s).width+36;
+  ["off"].forEach(v=>{const s=LV[lang][0]+" "+leave()+" "+LV[lang][1];c.font=`700 26px ${fam}`;const w=c.measureText(s).width+36;
     c.fillStyle=col[v];rr(c,x,y,w,50,25);c.fillStyle="#fff";c.textAlign="left";c.fillText(s,x+18,y+26);x+=w+12});
   return new Promise(r=>cv.toBlob(r,"image/png"));
 }
