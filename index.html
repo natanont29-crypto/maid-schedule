@@ -202,7 +202,7 @@ function fill(){const L=t();
 }
 
 const LV={th:["วันลา","วัน"],en:["Leave","day(s)"],my:["ခွင့်","ရက်"]};
-function leave(){let n=0;for(let di=0;di<7;di++){const g=si=>cur.slots[di+"-"+si]==="off";if(g(0)||g(1))n+=.5;if(g(2))n+=.5}return n}
+function leave(){let n=0;for(let di=0;di<7;di++){const g=si=>cur.slots[di+"-"+si]==="off";if(g(1))n+=.5;if(g(2))n+=.5}return n}
 function counts(){const c={home:0,town:0,off:0};for(const v of Object.values(cur.slots))if(c[v]!==undefined)c[v]++;return c}
 function renderSum(){const L=t(),c=counts();
   $("sum").innerHTML=`<span class="pill off"><b>${leave()}</b>${LV[lang][0]} (${LV[lang][1]})</span>`;
