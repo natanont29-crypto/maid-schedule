@@ -139,19 +139,19 @@ const T={
   slots:["เช้า","บ่าย","กลางคืน"],loc:{home:"บ้าน",town:"ทาวน์เฮ้าส์",off:"ลา"},
   days:["จันทร์","อังคาร","พุธ","พฤหัส","ศุกร์","เสาร์","อาทิตย์"],note:"หมายเหตุ",
   copy:"คัดลอก",copied:"คัดลอกแล้ว ✓",line:"ส่งทาง LINE",clear:"ล้าง",arm:"กดอีกครั้ง",
-  cloud:"บันทึกออนไลน์แล้ว",local:"บันทึกในเครื่องนี้ — เสร็จแล้วกด “📷 ส่งเป็นรูป”",
+  cloud:"บันทึกออนไลน์แล้ว — ทุกคนเห็นตรงกัน",local:"ยังเชื่อมต่อไม่ได้ — บันทึกไว้ในเครื่องนี้ก่อน",
   day:"วัน",week:"สัปดาห์",sum:"สรุป",unit:"ช่วง",loc_:"th-TH-u-ca-gregory"},
  en:{title:"Housekeeper schedule",thisWk:"This week",hint:"Tap a cell to change · “All day” sets all 3 slots at once",allday:"All day",mixed:"Mixed",
   slots:["Morning","Afternoon","Night"],loc:{home:"House",town:"Townhouse",off:"Leave"},
   days:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],note:"Note",
   copy:"Copy",copied:"Copied ✓",line:"Send via LINE",clear:"Clear",arm:"Tap again",
-  cloud:"Saved online",local:"Saved on this device — when done, tap “📷 Send as image”",
+  cloud:"Saved online — everyone sees the same",local:"Offline — saved on this device for now",
   day:"Day",week:"Week",sum:"Total",unit:"slots",loc_:"en-GB"},
  my:{title:"အိမ်အကူ အလုပ်ချိန်ဇယား",thisWk:"ဒီအပတ်",hint:"အကွက်ကိုနှိပ်၍ ပြောင်းပါ · “တစ်နေ့လုံး” ဖြင့် ၃ ကြိမ်လုံး တစ်ခါတည်း ရွေးနိုင်သည်",allday:"တစ်နေ့လုံး",mixed:"ရော",
   slots:["မနက်","မွန်းလွဲ","ည"],loc:{home:"အိမ်",town:"တောင်းဟောက်စ်",off:"ခွင့်"},
   days:["တနင်္လာ","အင်္ဂါ","ဗုဒ္ဓဟူး","ကြာသပတေး","သောကြာ","စနေ","တနင်္ဂနွေ"],note:"မှတ်ချက်",
   copy:"ကူးယူမည်",copied:"ကူးယူပြီး ✓",line:"LINE ဖြင့် ပို့မည်",clear:"ရှင်းမည်",arm:"ထပ်နှိပ်ပါ",
-  cloud:"အွန်လိုင်း သိမ်းပြီး",local:"ဒီဖုန်းထဲ သိမ်းထားသည် — ပြီးလျှင် “📷 ပုံဖြင့် ပို့မည်” ကိုနှိပ်ပါ",
+  cloud:"အွန်လိုင်း သိမ်းပြီး — အားလုံး တူညီစွာ မြင်ရသည်",local:"ချိတ်ဆက်မရသေးပါ — ဒီဖုန်းထဲ ယာယီသိမ်းထားသည်",
   day:"နေ့",week:"အပတ်",sum:"စုစုပေါင်း",unit:"ကြိမ်",loc_:"en-GB"}
 };
 const LOCS=["home","town","off"],CYC=["","home","town","off"],$=i=>document.getElementById(i);
@@ -235,9 +235,10 @@ function persist(){
   store[wk]=cur;try{localStorage.setItem("ms_weeks",JSON.stringify(store))}catch(e){}
   renderSum();
   if(!db)return;
+  const w=wk,body={v:2,slots:{...cur.slots},notes:{...cur.notes},updated:cur.updated};
   clearTimeout(saveT);saveT=setTimeout(async()=>{
-    try{await db.doc("weeks/"+wk).set({v:2,slots:cur.slots,notes:cur.notes,updated:cur.updated});online=true}catch(e){online=false}
-    setStatus()},600);
+    try{await db.doc("weeks/"+w).set(body);online=true}catch(e){online=false}
+    saveT=null;setStatus()},600);
 }
 
 function loadWeek(){
@@ -247,7 +248,7 @@ function loadWeek(){
   if(db){const w=wk;
     try{unsub=db.doc("weeks/"+w).onSnapshot(sn=>{
       if(w!==wk)return;online=true;
-      if(sn.exists){cur=norm(sn.data());store[wk]=cur;fill()}
+      if(sn.exists){const n=norm(sn.data());if(n.updated>=cur.updated){cur=n;store[wk]=cur;try{localStorage.setItem("ms_weeks",JSON.stringify(store))}catch(e){}fill()}else if(!saveT)persist()}else if(cur.updated&&Object.keys(cur.slots).length)persist()
       setStatus()},()=>{online=false;setStatus()})}catch(e){online=false}}
   setStatus();
 }
@@ -337,7 +338,18 @@ h?.snapshot(()=>({wk,cur,lang}));
 const start=d=>{if(d&&d.wk){wk=d.wk;lang=T[d.lang]?d.lang:lang;store[wk]=d.cur}loadWeek()};
 h?.ready?h.ready(start):start(h?.data);
 
-(async()=>{try{const x=await window.claude?.use?.("db");if(x){db=x;loadWeek()}}catch(e){}})();
+// Shared storage: Google Apps Script web app writing to the owner's Google Sheet.
+const API="https://script.google.com/macros/s/AKfycbx2G_B8aUnqdNLEwcmbneSXs0kq1ArxHZJwpXaFOkk4oykKNJ3TIST8sk8iLaQBXxK2/exec";
+const remote={doc(p){const w=p.split("/")[1];return{
+  async set(d){const j=await fetch(API,{method:"POST",body:JSON.stringify({wk:w,data:d})}).then(r=>r.json());if(!j.ok)throw new Error("save")},
+  onSnapshot(cb,err){let stop=false,t=null;
+    const tick=async()=>{if(stop)return;
+      try{const j=await fetch(API+"?wk="+w+"&t="+Date.now()).then(r=>r.json());if(!stop)cb({exists:!!j.data,data:()=>j.data})}catch(e){if(!stop)err&&err(e)}
+      if(!stop)t=setTimeout(tick,document.hidden?60000:15000)};
+    tick();
+    const vis=()=>{if(!document.hidden&&!stop){clearTimeout(t);tick()}};document.addEventListener("visibilitychange",vis);
+    return()=>{stop=true;clearTimeout(t);document.removeEventListener("visibilitychange",vis)}}}}};
+db=remote;loadWeek();
 }
 </script>
 </body>
