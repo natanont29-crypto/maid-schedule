@@ -60,7 +60,7 @@ h1{font-size:clamp(22px,5vw,30px);line-height:1.1;margin:0;font-weight:700}
 .pill.home{background:var(--home)}.pill.town{background:var(--town)}.pill.off{background:var(--off)}
 .hint{font-size:13px;color:var(--mute)}
 .grid{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.row{display:grid;grid-template-columns:minmax(58px,1fr) minmax(52px,1fr) 2px repeat(4,minmax(0,1fr)) 32px;gap:4px;align-items:center;padding:5px 6px;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(58px,1fr) minmax(52px,1fr) 2px repeat(3,minmax(0,1fr)) 32px;gap:4px;align-items:center;padding:5px 6px;border-top:1px solid var(--line)}
 .row.head{border-top:0;font-size:13px;color:var(--mute);font-weight:600;text-align:center;padding-block:7px}
 .row.today{background:light-dark(#eaf1ff,#1a2540)}
 .dn{text-align:start;padding:2px 4px;line-height:1.15}
@@ -128,20 +128,20 @@ h1{font-size:clamp(22px,5vw,30px);line-height:1.1;margin:0;font-weight:700}
 <script>
 {
 const T={
- th:{title:"ตารางงานแม่บ้าน",thisWk:"สัปดาห์นี้",hint:"แตะช่องเพื่อเปลี่ยน · ช่อง “ทั้งวัน” ตั้งได้ 4 ช่วงพร้อมกัน",allday:"ทั้งวัน",mixed:"เลือกเอง",
-  slots:["เช้า","สาย","บ่าย","กลางคืน"],loc:{home:"บ้าน",town:"ทาวน์เฮ้าส์",off:"ลา"},
+ th:{title:"ตารางงานแม่บ้าน",thisWk:"สัปดาห์นี้",hint:"แตะช่องเพื่อเปลี่ยน · ช่อง “ทั้งวัน” ตั้งได้ 3 ช่วงพร้อมกัน",allday:"ทั้งวัน",mixed:"เลือกเอง",
+  slots:["เช้า","บ่าย","กลางคืน"],loc:{home:"บ้าน",town:"ทาวน์เฮ้าส์",off:"ลา"},
   days:["จันทร์","อังคาร","พุธ","พฤหัส","ศุกร์","เสาร์","อาทิตย์"],note:"หมายเหตุ",
   copy:"คัดลอก",copied:"คัดลอกแล้ว ✓",line:"ส่งทาง LINE",clear:"ล้าง",arm:"กดอีกครั้ง",
   cloud:"บันทึกออนไลน์แล้ว",local:"บันทึกในเครื่องนี้ — เสร็จแล้วกด “📷 ส่งเป็นรูป”",
   day:"วัน",week:"สัปดาห์",sum:"สรุป",unit:"ช่วง",loc_:"th-TH-u-ca-gregory"},
- en:{title:"Housekeeper schedule",thisWk:"This week",hint:"Tap a cell to change · “All day” sets all 4 slots at once",allday:"All day",mixed:"Mixed",
-  slots:["Morning","Late AM","Afternoon","Night"],loc:{home:"House",town:"Townhouse",off:"Leave"},
+ en:{title:"Housekeeper schedule",thisWk:"This week",hint:"Tap a cell to change · “All day” sets all 3 slots at once",allday:"All day",mixed:"Mixed",
+  slots:["Morning","Afternoon","Night"],loc:{home:"House",town:"Townhouse",off:"Leave"},
   days:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],note:"Note",
   copy:"Copy",copied:"Copied ✓",line:"Send via LINE",clear:"Clear",arm:"Tap again",
   cloud:"Saved online",local:"Saved on this device — when done, tap “📷 Send as image”",
   day:"Day",week:"Week",sum:"Total",unit:"slots",loc_:"en-GB"},
- my:{title:"အိမ်အကူ အလုပ်ချိန်ဇယား",thisWk:"ဒီအပတ်",hint:"အကွက်ကိုနှိပ်၍ ပြောင်းပါ · “တစ်နေ့လုံး” ဖြင့် ၄ ကြိမ်လုံး တစ်ခါတည်း ရွေးနိုင်သည်",allday:"တစ်နေ့လုံး",mixed:"ရောနှော",
-  slots:["မနက်","မွန်းမတည့်မီ","မွန်းလွဲ","ည"],loc:{home:"အိမ်",town:"တောင်းဟောက်စ်",off:"ခွင့်"},
+ my:{title:"အိမ်အကူ အလုပ်ချိန်ဇယား",thisWk:"ဒီအပတ်",hint:"အကွက်ကိုနှိပ်၍ ပြောင်းပါ · “တစ်နေ့လုံး” ဖြင့် ၃ ကြိမ်လုံး တစ်ခါတည်း ရွေးနိုင်သည်",allday:"တစ်နေ့လုံး",mixed:"ရောနှော",
+  slots:["မနက်","မွန်းလွဲ","ည"],loc:{home:"အိမ်",town:"တောင်းဟောက်စ်",off:"ခွင့်"},
   days:["တနင်္လာ","အင်္ဂါ","ဗုဒ္ဓဟူး","ကြာသပတေး","သောကြာ","စနေ","တနင်္ဂနွေ"],note:"မှတ်ချက်",
   copy:"ကူးယူမည်",copied:"ကူးယူပြီး ✓",line:"LINE ဖြင့် ပို့မည်",clear:"ရှင်းမည်",arm:"ထပ်နှိပ်ပါ",
   cloud:"အွန်လိုင်း သိမ်းပြီး",local:"ဒီဖုန်းထဲ သိမ်းထားသည် — ပြီးလျှင် “📷 ပုံဖြင့် ပို့မည်” ကိုနှိပ်ပါ",
@@ -157,7 +157,12 @@ const MON={th:["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","ม
 const mon=d=>(MON[lang]||MON.en)[d.getMonth()];
 const dm=d=>pad(d.getDate())+"/"+mon(d);
 const dmy=d=>dm(d)+"/"+d.getFullYear();
-const blank=()=>({slots:{},notes:{},updated:0});
+const blank=()=>({v:2,slots:{},notes:{},updated:0});
+const SL=[0,1,2];
+// v2: 3 slots (morning, afternoon, night). Older data had 4 (morning, late morning, afternoon, night).
+const norm=d=>{if(!d)return blank();const o=d.slots||{},sl={};
+  if(d.v===2)Object.assign(sl,o);else for(let di=0;di<7;di++){const m=o[di+"-0"]||o[di+"-1"],a=o[di+"-2"],n=o[di+"-3"];if(m)sl[di+"-0"]=m;if(a)sl[di+"-1"]=a;if(n)sl[di+"-2"]=n}
+  return{v:2,slots:sl,notes:{...(d.notes||{})},updated:d.updated||0}};
 const stamp=ms=>{if(!ms)return"";const d=new Date(ms);return dmy(d)+" "+pad(d.getHours())+":"+pad(d.getMinutes())};
 const UPD={th:"อัปเดตล่าสุด",en:"Last updated",my:"နောက်ဆုံးပြင်ဆင်ချိန်"};
 const next=v=>CYC[(CYC.indexOf(v||"")+1)%CYC.length];
@@ -193,7 +198,7 @@ function renderGrid(){
 function fill(){const L=t();
   document.querySelectorAll(".row[data-d]").forEach(el=>{const di=el.dataset.d;
     el.querySelectorAll(".c").forEach(b=>{const v=cur.slots[di+"-"+b.dataset.s]||"";b.className="c "+v;b.textContent=v?L.loc[v]:"–"});
-    const vs=[0,1,2,3].map(si=>cur.slots[di+"-"+si]||""),same=vs.every(v=>v===vs[0]),ad=el.querySelector(".ad");
+    const vs=SL.map(si=>cur.slots[di+"-"+si]||""),same=vs.every(v=>v===vs[0]),ad=el.querySelector(".ad");
     ad.className="ad "+(same?vs[0]:"");ad.textContent=same?(vs[0]?L.loc[vs[0]]:"＋"):L.mixed;
     const inp=el.querySelector("input"),n=cur.notes[di]||"";if(document.activeElement!==inp)inp.value=n;
     el.querySelector(".nb").classList.toggle("has",!!n);
@@ -202,7 +207,7 @@ function fill(){const L=t();
 }
 
 const LV={th:["วันลา","วัน"],en:["Leave","day(s)"],my:["ခွင့်","ရက်"]};
-function leave(){let n=0;for(let di=0;di<7;di++){const g=si=>cur.slots[di+"-"+si]==="off";if(g(1))n+=.5;if(g(2))n+=.5}return n}
+function leave(){let n=0;for(let di=0;di<7;di++){const g=si=>cur.slots[di+"-"+si]==="off";if(g(0))n+=.5;if(g(1))n+=.5}return n}
 function counts(){const c={home:0,town:0,off:0};for(const v of Object.values(cur.slots))if(c[v]!==undefined)c[v]++;return c}
 function renderSum(){const L=t(),c=counts();
   $("sum").innerHTML=`<span class="pill off"><b>${leave()}</b>${LV[lang][0]} (${LV[lang][1]})</span>`;
@@ -211,7 +216,7 @@ function renderSum(){const L=t(),c=counts();
 function summaryText(){const L=t(),a=parse(wk),c=counts();
   const lines=[L.title+" · "+L.week+" "+weekLabel(),"("+L.slots.join(" / ")+")"];
   L.days.forEach((dn,di)=>{
-    lines.push(dn+" "+dm(addDays(a,di))+": "+[0,1,2,3].map(si=>L.loc[cur.slots[di+"-"+si]]||"–").join(" / ")+(cur.notes[di]?"  ✎ "+cur.notes[di]:""))});
+    lines.push(dn+" "+dm(addDays(a,di))+": "+SL.map(si=>L.loc[cur.slots[di+"-"+si]]||"–").join(" / ")+(cur.notes[di]?"  ✎ "+cur.notes[di]:""))});
   lines.push(LV[lang][0]+": "+leave()+" "+LV[lang][1]);
   return lines.join("\n");
 }
@@ -224,18 +229,18 @@ function persist(){
   renderSum();
   if(!db)return;
   clearTimeout(saveT);saveT=setTimeout(async()=>{
-    try{await db.doc("weeks/"+wk).set({slots:cur.slots,notes:cur.notes,updated:cur.updated});online=true}catch(e){online=false}
+    try{await db.doc("weeks/"+wk).set({v:2,slots:cur.slots,notes:cur.notes,updated:cur.updated});online=true}catch(e){online=false}
     setStatus()},600);
 }
 
 function loadWeek(){
-  const s=store[wk];cur={slots:{...(s?.slots||{})},notes:{...(s?.notes||{})},updated:s?.updated||0};openRows=new Set();
+  cur=norm(store[wk]);openRows=new Set();
   renderStatic();renderGrid();
   if(unsub){try{unsub()}catch(e){}unsub=null}
   if(db){const w=wk;
     try{unsub=db.doc("weeks/"+w).onSnapshot(sn=>{
       if(w!==wk)return;online=true;
-      if(sn.exists){const d=sn.data();cur={slots:{...(d.slots||{})},notes:{...(d.notes||{})},updated:d.updated||0};store[wk]=cur;fill()}
+      if(sn.exists){cur=norm(sn.data());store[wk]=cur;fill()}
       setStatus()},()=>{online=false;setStatus()})}catch(e){online=false}}
   setStatus();
 }
@@ -243,7 +248,7 @@ function loadWeek(){
 $("grid").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;const row=b.closest(".row"),di=row.dataset.d;
   if(b.classList.contains("c")){const k=di+"-"+b.dataset.s,v=next(cur.slots[k]);if(v)cur.slots[k]=v;else delete cur.slots[k]}
-  else if(b.hasAttribute("data-all")){const vs=[0,1,2,3].map(si=>cur.slots[di+"-"+si]||""),v=vs.every(x=>x===vs[0])?next(vs[0]):"home";for(let s=0;s<4;s++){if(v)cur.slots[di+"-"+s]=v;else delete cur.slots[di+"-"+s]}}
+  else if(b.hasAttribute("data-all")){const vs=SL.map(si=>cur.slots[di+"-"+si]||""),v=vs.every(x=>x===vs[0])?next(vs[0]):"home";for(const s of SL){if(v)cur.slots[di+"-"+s]=v;else delete cur.slots[di+"-"+s]}}
   else if(b.hasAttribute("data-n")){row.classList.toggle("open");if(row.classList.contains("open")){openRows.add(+di);row.querySelector("input").focus()}else openRows.delete(+di);return}
   else return;
   fill();persist();
@@ -275,7 +280,7 @@ function fit(c,s,max,size,weight,fam){let z=size;do{c.font=`${weight} ${z}px ${f
 async function makeImage(){
   const L=t(),a=parse(wk),c0=counts(),fam=lang==="my"?'"Noto Sans Myanmar","Anuphan",sans-serif':'"Anuphan","Noto Sans Myanmar",sans-serif';
   try{await Promise.all(["700 40px Anuphan","400 20px Anuphan","700 40px 'Noto Sans Myanmar'","400 20px 'Noto Sans Myanmar'"].map(f=>document.fonts.load(f,"กขค ကခဂ")))}catch(e){}
-  const W=1080,P=40,dayW=200,cw=(W-2*P-dayW-24)/4,rowH=92,noteH=40;
+  const W=1080,P=40,dayW=200,cw=(W-2*P-dayW-24)/3,rowH=92,noteH=40;
   const rows=L.days.map((_,di)=>rowH+(cur.notes[di]?noteH:0));
   const H=P+150+70+rows.reduce((s,x)=>s+x,0)+110;
   const cv=document.createElement("canvas");cv.width=W;cv.height=H;const c=cv.getContext("2d");
@@ -295,7 +300,7 @@ async function makeImage(){
     c.fillStyle=di%2?"#fbf7f0":"#fff";c.fillRect(P-12,y,W-2*P+24,rows[di]);
     c.textAlign="left";c.fillStyle="#1b2230";fit(c,dn,dayW-10,30,700,fam);c.fillText(dn,P,y+32);
     c.fillStyle="#5d6675";c.font=`400 22px ${fam}`;c.fillText(dm(addDays(a,di)),P,y+64);
-    [0,1,2,3].forEach(si=>{const v=cur.slots[di+"-"+si],x=P+dayW+24+cw*si+4;
+    SL.forEach(si=>{const v=cur.slots[di+"-"+si],x=P+dayW+24+cw*si+4;
       c.fillStyle=v?col[v]:"#ece6db";rr(c,x,y+12,cw-8,rowH-24,14);
       c.fillStyle=v?"#fff":"#9aa1ad";c.textAlign="center";const s=v?L.loc[v]:"–";fit(c,s,cw-20,26,700,fam);c.fillText(s,x+(cw-8)/2,y+rowH/2)});
     if(cur.notes[di]){c.textAlign="left";c.fillStyle="#5d6675";fit(c,"✎ "+cur.notes[di],W-2*P-dayW,22,400,fam);c.fillText("✎ "+cur.notes[di],P+dayW+24,y+rowH+12)}
