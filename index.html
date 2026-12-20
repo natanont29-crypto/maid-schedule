@@ -162,7 +162,7 @@ const parse=k=>{const [y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d)}
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const MON={th:["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."],en:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]};
 const mon=d=>(MON[lang]||MON.en)[d.getMonth()];
-const dm=d=>pad(d.getDate())+"/"+mon(d);
+const dm=d=>pad(d.getDate())+"/"+pad(d.getMonth()+1);
 const dmy=d=>dm(d)+"/"+d.getFullYear();
 const blank=()=>({v:2,slots:{},notes:{},updated:0});
 const SL=[0,1,2];
